@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Number Guessing Game</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      overflow: hidden;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .game-card {
+      width: 360px;
+      max-width: 92vw;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 28px 22px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      font-size: 18px;
+      margin: 0 0 16px 0;
+      color: #111111;
+    }
+
+    input[type="text"] {
+      width: 140px;
+      font-size: 16px;
+      padding: 8px 10px;
+      text-align: center;
+      border: 2px solid #dddddd;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: #667eea;
+    }
+
+    input[type="text"]:disabled {
+      background-color: #f3f4f6;
+      cursor: not-allowed;
+    }
+
+    .button-row {
+      margin: 16px 0;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    button {
+      width: 112px;
+      padding: 9px 0;
+      font-size: 15px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    #guess-btn {
+      background-color: #667eea;
+      color: white;
+    }
+
+    #guess-btn:hover:not(:disabled) {
+      background-color: #5a6fd6;
+    }
+
+    #reset-btn {
+      background-color: #e5e7eb;
+      color: #111111;
+    }
+
+    #reset-btn:hover:not(:disabled) {
+      background-color: #d1d5db;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    #result-label {
+      font-size: 15px;
+      min-height: 22px;
+      margin: 12px 0 8px 0;
+      color: black;
+    }
+
+    #attempts-label {
+      font-size: 14px;
+      color: #555555;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="game-card">
+    <h1>Guess a number between 1 and 100</h1>
+
+    <input type="text" id="guess-input" autocomplete="off" autofocus />
+
+    <div class="button-row">
+      <button id="guess-btn" onclick="checkGuess()">Guess</button>
+      <button id="reset-btn" onclick="newGame()">New Game</button>
+    </div>
+
+    <p id="result-label">Type a number and press Guess.</p>
+    <p id="attempts-label">Attempts: 0</p>
+    <p style="font-size: 12px; color: #888888; margin-top: 16px; margin-bottom: 0;">Made by Starlight-2509</p>
+  </div>
+
+  <script>
+    let secretNumber = Math.floor(Math.random() * 100) + 1;
+    let attempts = 0;
+
+    const entry = document.getElementById("guess-input");
+    const resultLabel = document.getElementById("result-label");
+    const attemptsLabel = document.getElementById("attempts-label");
+    const guessButton = document.getElementById("guess-btn");
+
+    // Self-contained confetti engine
+    const canvas = document.getElementById("confetti-canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let animationId = null;
+
+    function launchConfetti() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ["#ff595e", "#ffca3a", "#8ac926", "#1982c4", "#6a4c93", "#ff6b6b", "#4ecdc4"];
+      particles = [];
+
+      for (let i = 0; i < 130; i++) {
+        particles.push({
+          x: canvas.width / 2,
+          y: canvas.height / 2,
+          vx: (Math.random() - 0.5) * 18,
+          vy: (Math.random() - 0.75) * 18,
+          size: Math.random() * 8 + 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12
+        });
+      }
+
+      if (animationId) cancelAnimationFrame(animationId);
+      animateConfetti();
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      particles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.45; // gravity
+        p.vx *= 0.98; // air drag
+        p.rotation += p.vRot;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        ctx.restore();
+      });
+
+      particles = particles.filter((p) => p.y < canvas.height + 30);
+
+      if (particles.length > 0) {
+        animationId = requestAnimationFrame(animateConfetti);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function checkGuess() {
+      const rawText = entry.value.trim();
+
+      if (rawText === "" || !/^-?\d+$/.test(rawText)) {
+        resultLabel.textContent = "Please enter a valid whole number.";
+        resultLabel.style.color = "red";
+        entry.value = "";
+        entry.focus();
+        return;
+      }
+
+      const guess = parseInt(rawText, 10);
+
+      if (guess < 1 || guess > 100) {
+        resultLabel.textContent = "Keep your guess between 1 and 100!";
+        resultLabel.style.color = "orange";
+        entry.value = "";
+        entry.focus();
+        return;
+      }
+
+      attempts += 1;
+      attemptsLabel.textContent = `Attempts: ${attempts}`;
+
+      if (guess < secretNumber) {
+        resultLabel.textContent = "Too low! Try a higher number.";
+        resultLabel.style.color = "blue";
+      } else if (guess > secretNumber) {
+        resultLabel.textContent = "Too high! Try a lower number.";
+        resultLabel.style.color = "blue";
+      } else {
+        resultLabel.textContent = `You got it! The number was ${secretNumber}.`;
+        resultLabel.style.color = "green";
+        guessButton.disabled = true;
+        entry.disabled = true;
+        launchConfetti();
+        return;
+      }
+
+      entry.value = "";
+      entry.focus();
+    }
+
+    function newGame() {
+      secretNumber = Math.floor(Math.random() * 100) + 1;
+      attempts = 0;
+      attemptsLabel.textContent = "Attempts: 0";
+      resultLabel.textContent = "I picked a new number. Start guessing!";
+      resultLabel.style.color = "black";
+      guessButton.disabled = false;
+      entry.disabled = false;
+      entry.value = "";
+      entry.focus();
+    }
+
+    entry.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        checkGuess();
+      }
+    });
+  </script>
+</body>
+</html>
